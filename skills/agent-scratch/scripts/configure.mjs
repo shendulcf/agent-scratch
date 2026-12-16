@@ -14,13 +14,15 @@ const codex = process.env.CODEX_HOME || join(home, '.codex');
 const claude = process.env.CLAUDE_CONFIG_DIR || join(home, '.claude');
 const gemini = join(home, '.gemini');
 const opencode = join(process.env.XDG_CONFIG_HOME || join(home, '.config'), 'opencode');
-const skill = '~/.agents/skills/agent-scratch/SKILL.md';
+const legacyPath = '~/.agents/skills/agent-scratch/SKILL.md';
+const skillFile = join(home, legacyPath.slice(2));
+const skill = process.platform === 'win32' ? '`' + skillFile.replaceAll('\\', '/') + '`' : legacyPath;
 const rule = 'Before writing temporary tests, repros, analysis scripts, previews, logs or other auxiliary files, read and follow ' + skill + ' even if the user did not name the skill. Default to .scratch/<task>/ at the project root. Honor explicit paths.';
 const created = '<!-- agent-scratch:new-file -->';
 const remove = action === 'uninstall';
 if (!remove) {
   try {
-    fs.accessSync(join(home, skill.slice(2)), fs.constants.R_OK);
+    fs.accessSync(skillFile, fs.constants.R_OK);
   } catch {
     console.error('Install agent-scratch globally first. Missing or unreadable: ' + skill);
     process.exit(1);
@@ -36,23 +38,27 @@ function configure(file) {
   const nl = old.includes('\r\n') ? '\r\n' : '\n';
   const marker = !stat || old.startsWith(created) ? created : '<!-- agent-scratch:start -->';
   const section = [marker, '- ' + rule, '<!-- agent-scratch:end -->', ''].join(nl);
-  const pos = old.indexOf(section);
+  const legacy = section.replace(skill, legacyPath);
+  const current = old.includes(section) ? section : legacy;
+  const pos = old.indexOf(current);
   if (old.includes('<!-- agent-scratch:') &&
       (pos < 0 || (pos && !old.slice(0, pos).endsWith(nl + nl)) ||
-       old.replace(section, '').includes('<!-- agent-scratch:'))) {
+       old.replace(current, '').includes('<!-- agent-scratch:'))) {
     throw Error('Edited or duplicate markers; review manually');
   }
   if (remove && pos < 0) return;
-  if (!remove && (pos >= 0 || old.includes('agent-scratch/SKILL.md'))) {
+  const upgrade = pos >= 0 && current !== section;
+  if (!remove && !upgrade && (pos >= 0 || old.includes('agent-scratch/SKILL.md'))) {
     console.log('Already configured or manually referenced:', file);
     return;
   }
   // Keep the separator when later user text follows the managed block.
-  const end = pos + section.length;
+  const end = pos + current.length;
   const start = pos > 0 && end === old.length ? pos - 2 * nl.length : pos;
-  const next = remove
-    ? old.slice(0, start) + old.slice(end)
-    : old + (old ? nl + nl : '') + section;
+  let next;
+  if (remove) next = old.slice(0, start) + old.slice(end);
+  else if (upgrade) next = old.slice(0, pos) + section + old.slice(end);
+  else next = old + (old ? nl + nl : '') + section;
   if (action === 'preview') return console.log('Would configure:', file);
   if (stat) {
     const backup = file + '.agent-scratch-' + randomUUID() + '.bak';

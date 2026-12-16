@@ -14,6 +14,8 @@
 npx --yes skills add shendulcf/agent-scratch --skill agent-scratch --global -y && node "$HOME/.agents/skills/agent-scratch/scripts/configure.mjs" install
 ```
 
+可选的全局配置工具需要能读取 `~/.agents/skills/agent-scratch/SKILL.md`。如果只安装到单个项目或客户端，没有这份共享文件，仍可按需调用 Skill。Windows 用户重新运行 `install` 即可将未编辑过的旧版托管规则更新为绝对路径。手写规则保持原样。
+
 **想先检查改动？** 只安装 Skill 后运行以下命令。预览不会写文件，确认后将 `preview` 换为 `install`。以后新增客户端，启动一次后再运行 `install` 即可。
 
 ```sh

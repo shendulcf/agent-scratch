@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const script = fileURLToPath(new URL('../skills/agent-scratch/scripts/configure.mjs', import.meta.url));
 
 function fixture(t) {
-  const home = fs.mkdtempSync(join(tmpdir(), 'agent-scratch-test-'));
+  const home = fs.mkdtempSync(join(tmpdir(), 'agent scratch 测试-'));
   t.after(() => fs.rmSync(home, { recursive: true, force: true }));
   const file = path => join(home, path);
   const env = { ...process.env, HOME: home, USERPROFILE: home, CODEX_HOME: file('codex'),
@@ -88,4 +88,24 @@ test('keeps text on both sides of a managed block separate', t => {
   fs.appendFileSync(f, 'second');
   run('uninstall');
   assert.equal(fs.readFileSync(f, 'utf8'), 'first\n\nsecond');
+});
+
+test('uses a usable skill path and preserves user text across legacy upgrades', t => {
+  const { file, run, skill } = fixture(t);
+  const f = file('codex/AGENTS.md');
+  const legacyPath = '~/.agents/skills/agent-scratch/SKILL.md';
+  const expected = process.platform === 'win32' ? '`' + skill.replaceAll('\\', '/') + '`' : legacyPath;
+  fs.writeFileSync(f, 'keep me');
+  assert.ok(run('install').includes(expected));
+  const installed = fs.readFileSync(f, 'utf8');
+  assert.ok(installed.includes(expected));
+  const legacy = installed.replace(expected, legacyPath);
+  fs.writeFileSync(f, legacy);
+  run('preview');
+  assert.equal(fs.readFileSync(f, 'utf8'), legacy);
+  run('install');
+  assert.equal(fs.readFileSync(f, 'utf8'), installed);
+  fs.writeFileSync(f, legacy);
+  run('uninstall');
+  assert.equal(fs.readFileSync(f, 'utf8'), 'keep me');
 });

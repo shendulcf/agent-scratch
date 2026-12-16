@@ -14,6 +14,8 @@ Run this line with Node.js and npx on macOS, Linux or PowerShell 7. The first co
 npx --yes skills add shendulcf/agent-scratch --skill agent-scratch --global -y && node "$HOME/.agents/skills/agent-scratch/scripts/configure.mjs" install
 ```
 
+The optional setup tool needs a readable `~/.agents/skills/agent-scratch/SKILL.md`. Project-only or client-specific installs without that shared file can still use the skill on demand. On Windows, rerun `install` to upgrade intact managed rules to an absolute path. Manual rules stay unchanged.
+
 **Prefer to review changes first?** After installing just the skill, run this read-only preview. Replace `preview` with `install` to apply. Run `install` again after opening a newly installed client for the first time.
 
 ```sh
