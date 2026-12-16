@@ -6,25 +6,28 @@ Keep temporary tests, debugging scripts and analysis outputs together under `.sc
 
 For example, a model comparison can leave `compare.py` and `metrics.json` in `.scratch/model-comparison/`. A follow-up plot goes in the same directory. Running existing checks alone creates no scratch directory. Existing files, permanent project tests and requested deliverables keep their intended locations.
 
-## Install
+## Global installation
 
-Copy `skills/agent-scratch/` into your client's skills directory, or use the Skills CLI:
+Install and check the skill for Codex, Antigravity IDE and Antigravity CLI. Keep only the names you use after `--agent`.
 
 ```sh
-npx --yes skills add shendulcf/agent-scratch --skill agent-scratch --global -y
+npx --yes skills add shendulcf/agent-scratch --skill agent-scratch --global --agent codex antigravity antigravity-cli -y
+npx --yes skills list --global --agent codex antigravity antigravity-cli
 ```
 
-In Codex, try `$agent-scratch compare the two runs and plot the differences`.
+Check that the listing for `agent-scratch` includes your clients. For manual installation, copy `skills/agent-scratch/` into `~/.agents/skills/` and point `~/.gemini/config/skills/agent-scratch` at that same directory. For occasional use, try `$agent-scratch compare the two runs and plot the differences` in Codex.
 
-## Apply the convention across tasks
+## Share the rule across projects
 
-Automatic skill selection varies by client. Installation does not edit your instructions. For Codex, append this block to `~/.codex/AGENTS.md` (or `$CODEX_HOME/AGENTS.md`) and start a new session. For other clients, use their persistent instructions.
+Installation leaves global instructions untouched. To apply the convention to ordinary tasks, send this prompt to your local coding assistant after installation.
 
-```markdown
-Keep new temporary tests, repros, analysis scripts, previews, logs and intermediate outputs in .scratch/<task>/ at the project root. Create it only when needed and reuse it for follow-ups. Honor explicit paths, edit existing files in place and keep permanent tests and deliverables in their intended locations. Do not automatically move, delete, stage or commit scratch files or edit .gitignore. See agent-scratch for details.
-```
+> Check that `~/.agents/skills/agent-scratch/SKILL.md` is readable and that Antigravity's copy resolves to the same file. Add the following rule to each client's global instructions for Codex and Antigravity. Back up existing files, preserve unrelated preferences and update any equivalent rule in place. Keep the two instruction files independent.
+>
+> - Before creating temporary tests, repros, analysis scripts, previews, logs or other auxiliary files, read and follow `~/.agents/skills/agent-scratch/SKILL.md` even when the user doesn't name the skill. Default to `.scratch/<task>/` at the project root. Honor explicit paths.
 
-This guides the agent. Git can still show or stage untracked files with `git add -A`.
+For manual setup, add the last bullet to [Codex](https://developers.openai.com/codex/guides/agents-md/) at `~/.codex/AGENTS.md` and [Antigravity](https://antigravity.google/docs/rules/) at `~/.gemini/AGENTS.md`. Respect a custom `CODEX_HOME` and use `AGENTS.override.md` if active. Maintain the details in the shared `SKILL.md`. Remove the reference before uninstalling.
+
+**Verify** in a fresh session in each client. Ask “Where would you put a temporary model comparison script and its results? Reply with paths only.” Both files should share one `.scratch/<task>/` directory. Git can still stage them with `git add -A`.
 
 ## Upgrade from the registry version
 
