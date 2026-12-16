@@ -6,28 +6,43 @@ Keep temporary tests, debugging scripts and analysis outputs together under `.sc
 
 For example, a model comparison can leave `compare.py` and `metrics.json` in `.scratch/model-comparison/`. A follow-up plot goes in the same directory. Running existing checks alone creates no scratch directory. Existing files, permanent project tests and requested deliverables keep their intended locations.
 
-## Global installation
+## Quick start
 
-Install and check the skill for Codex, Antigravity IDE and Antigravity CLI. Keep only the names you use after `--agent`.
+Run this line with Node.js and npx on macOS, Linux or PowerShell 7. The first command installs the skill globally. The second adds persistent instructions for detected clients. For on-demand use only, run just the part before `&&`. Normal skill use requires no script.
 
 ```sh
-npx --yes skills add shendulcf/agent-scratch --skill agent-scratch --global --agent codex antigravity antigravity-cli -y
-npx --yes skills list --global --agent codex antigravity antigravity-cli
+npx --yes skills add shendulcf/agent-scratch --skill agent-scratch --global -y && node "$HOME/.agents/skills/agent-scratch/scripts/configure.mjs" install
 ```
 
-Check that the listing for `agent-scratch` includes your clients. For manual installation, copy `skills/agent-scratch/` into `~/.agents/skills/` and point `~/.gemini/config/skills/agent-scratch` at that same directory. For occasional use, try `$agent-scratch compare the two runs and plot the differences` in Codex.
+**Prefer to review changes first?** After installing just the skill, run this read-only preview. Replace `preview` with `install` to apply. Run `install` again after opening a newly installed client for the first time.
 
-## Share the rule across projects
+```sh
+node "$HOME/.agents/skills/agent-scratch/scripts/configure.mjs" preview
+```
 
-Installation leaves global instructions untouched. To apply the convention to ordinary tasks, send this prompt to your local coding assistant after installation.
+## Client support
 
-> Check that `~/.agents/skills/agent-scratch/SKILL.md` is readable and that Antigravity's copy resolves to the same file. Add the following rule to each client's global instructions for Codex and Antigravity. Back up existing files, preserve unrelated preferences and update any equivalent rule in place. Keep the two instruction files independent.
->
-> - Before creating temporary tests, repros, analysis scripts, previews, logs or other auxiliary files, read and follow `~/.agents/skills/agent-scratch/SKILL.md` even when the user doesn't name the skill. Default to `.scratch/<task>/` at the project root. Honor explicit paths.
+The [setup tool](skills/agent-scratch/scripts/configure.mjs) detects existing configuration directories, including any left by uninstalled clients. Each client keeps its own preferences and refers to the same `~/.agents/skills/agent-scratch/SKILL.md`.
 
-For manual setup, add the last bullet to [Codex](https://developers.openai.com/codex/guides/agents-md/) at `~/.codex/AGENTS.md` and [Antigravity](https://antigravity.google/docs/rules/) at `~/.gemini/AGENTS.md`. Respect a custom `CODEX_HOME` and use `AGENTS.override.md` if active. Maintain the details in the shared `SKILL.md`. Remove the reference before uninstalling.
+| Client | Global instructions |
+| --- | --- |
+| [Codex](https://developers.openai.com/codex/guides/agents-md/) | `~/.codex/AGENTS.md`, preferring a nonempty `AGENTS.override.md`. Respects `CODEX_HOME` |
+| [Claude Code](https://code.claude.com/docs/en/memory) | `~/.claude/CLAUDE.md`. Respects `CLAUDE_CONFIG_DIR` |
+| [Antigravity IDE and CLI](https://antigravity.google/docs/rules/) | Shared `~/.gemini/AGENTS.md` |
+| [OpenCode](https://opencode.ai/docs/instructions) | `~/.config/opencode/AGENTS.md`. Respects `XDG_CONFIG_HOME` and preserves existing Claude fallback |
+| [Cursor](https://cursor.com/docs/context/rules) | **Paste once** in Settings → Rules → User Rules using the sentence printed by setup. The tool leaves Cursor's internal database alone |
 
-**Verify** in a fresh session in each client. Ask “Where would you put a temporary model comparison script and its results? Reply with paths only.” Both files should share one `.scratch/<task>/` directory. Git can still stage them with `git add -A`.
+Setup saves a unique sibling `.bak` before changing an existing file. Reruns skip existing rules and manual skill references. Linked files, non-UTF-8 text and edited or duplicate markers are reported and skipped. Other clients may already have been configured.
+
+**Verify** in a fresh session. Ask “Where would you put a temporary model comparison script and its results? Reply with paths only.” Both files should share one `.scratch/<task>/` directory. Git can still stage them with `git add -A`.
+
+## Remove persistent instructions
+
+Run this before removing the skill. It removes only intact managed blocks and files created by setup that contain only that block. Other preferences, backups, the skill and project files stay in place. Remove manual rules, including Cursor's, by hand.
+
+```sh
+node "$HOME/.agents/skills/agent-scratch/scripts/configure.mjs" uninstall
+```
 
 ## Upgrade from the registry version
 
