@@ -1,9 +1,10 @@
 ---
 name: agent-scratch
-description: Stage, triage and retire AI coding artifacts such as new tests, repro scripts, previews and comparison images (产物管理, 临时文件).
+description: Use before writing temporary tests, repros, analysis scripts, benchmarks, screenshots, previews, logs or intermediate results during coding, debugging and data analysis. Keep auxiliary files together in .scratch/ (临时测试、分析脚本、调试产物).
 ---
 
-1. Stage all newly created tests, repro scripts, HTML previews, before/after/diff images, and intermediate outputs inside `.scratch/<task>/` first (for example `.scratch/<task>/tests/` or `.scratch/<task>/previews/`), even when a test may have long-term value. Keep existing source and test directories clean during exploration. Run existing project checks directly when no new files are needed.
-2. After verification and review, triage `.scratch/<task>/`: promote lasting tests and fixtures into the project test suite, keep requested deliverables and PR evidence with working links, and retire the rest. Keep pre-existing unknown files in place.
-3. Register only files created for this task that are no longer needed or referenced. From the workspace root run `python3 "<this skill>/scripts/artifacts.py" register [--task <task>] -- <relative files...>` (use `python` on Windows if `python3` is unavailable). Never bulk-register scan results.
-4. Use `scratch-status` for registered files, `scratch-scan` for historical candidates, `scratch-keep` to revoke registrations or prune missing entries, and `scratch-clean` for requested preview or removal.
+1. Honor explicit paths. Edit existing files in place. Put production changes, permanent tests requested for the suite, and final deliverables in their usual project locations. Run existing checks directly when sufficient.
+2. For new auxiliary files, use `.scratch/<task>/` at the repository root (workspace root outside Git). Choose a short descriptive name such as `model-comparison`. Reuse the same directory for follow-ups. Create it only when writing a file.
+3. Keep scripts and their outputs together. Set output paths explicitly so running a script from the project root also writes there. For example, save both `compare.py` and its `metrics.json` in `.scratch/model-comparison/`.
+4. Leave files available for reuse. Do not scan the repository for leftovers, register files, or automatically move or delete them. Leave earlier directories such as `codex_test/` alone unless asked.
+5. Keep scratch files out of Git staging and commits unless explicitly requested. Stage project paths selectively and leave `.gitignore` unchanged unless asked. Mention the task directory when the user may want to revisit the files.

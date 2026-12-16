@@ -1,98 +1,31 @@
 # Agent Scratch
 
-[English](README.md) | [简体中文](README.zh-CN.md)
+[简体中文](README.zh-CN.md)
 
-Track and remove temporary files that AI coding agents leave in a workspace, such as repro scripts, HTML previews, and before/after screenshots. Uses Python 3 standard library only. Works with Codex, Claude Code, Antigravity (IDE and `agy` CLI), Cursor, and OpenCode.
+Keep temporary tests, debugging scripts and analysis outputs together under `.scratch/<task>/`. One [skill](skills/agent-scratch/SKILL.md), no runtime dependencies.
 
-Read the [tutorial](docs/tutorial.md) for a step-by-step walkthrough.
-
-## Skills
-
-Invocation syntax depends on the client: `$` in Codex, `/` in Claude Code and Cursor, or plain prompts in Antigravity.
-
-| Skill | Example | What it does |
-| --- | --- | --- |
-| `agent-scratch` | `$agent-scratch organize verification files for the checkout fix` | Stages new tests, repros, previews, and screenshots under `.scratch/<task>/` first; promotes verified tests and registers disposable files after review |
-| `scratch-scan` | `$scratch-scan scan this project` | Lists likely leftover scripts, previews, screenshots, and caches with Git and registry status (read-only) |
-| `scratch-status` | `$scratch-status` | Shows registered files grouped by task or directory, with byte sizes and current state |
-| `scratch-keep` | `$scratch-keep .scratch/opt-a/diff.png` | Removes files from the cleanup registry without deleting them, or prunes missing entries |
-| `scratch-clean` | `$scratch-clean preview` or `$scratch-clean` | Previews or deletes eligible registered files (must be invoked explicitly) |
-
-## What gets deleted
-
-During a task, newly generated tests, repro scripts, previews, and screenshots land in `.scratch/<task>/` first so the main repository stays clean. After review, lasting tests move into the project test suite, PR evidence stays unregistered, and only disposable files created by the task are registered. If a file was registered by mistake, run `scratch-keep` (or `unregister`) to take it off the list.
-
-`scan` matches paths and filenames only. It never guesses authorship, registers files, or deletes files. Before deleting anything, `clean` checks `lstat` identity (device, inode, size, mtime), SHA-256 hash, link status, and Git tracking status. Modified files, symlinks, junctions, and Git-tracked files are kept.
+For example, a model comparison can leave `compare.py` and `metrics.json` in `.scratch/model-comparison/`. A follow-up plot goes in the same directory. Running existing checks alone creates no scratch directory. Existing files, permanent project tests and requested deliverables keep their intended locations.
 
 ## Install
 
-Requires Node.js (`npx`), Git, and Python 3. Run in the repository root:
+Copy `skills/agent-scratch/` into your client's skills directory, or use the Skills CLI:
 
 ```sh
-npx --yes skills add shendulcf/agent-scratch -y
+npx --yes skills add shendulcf/agent-scratch --skill agent-scratch --global -y
 ```
 
-To target specific clients, pass `--agent`:
+In Codex, try `$agent-scratch compare the two runs and plot the differences`.
 
-```sh
-npx --yes skills add shendulcf/agent-scratch --agent antigravity-cli claude-code codex --skill '*' -y
+## Apply the convention across tasks
+
+Automatic skill selection varies by client. Installation does not edit your instructions. For Codex, append this block to `~/.codex/AGENTS.md` (or `$CODEX_HOME/AGENTS.md`) and start a new session. For other clients, use their persistent instructions.
+
+```markdown
+Keep new temporary tests, repros, analysis scripts, previews, logs and intermediate outputs in .scratch/<task>/ at the project root. Create it only when needed and reuse it for follow-ups. Honor explicit paths, edit existing files in place and keep permanent tests and deliverables in their intended locations. Do not automatically move, delete, stage or commit scratch files or edit .gitignore. See agent-scratch for details.
 ```
 
-All five skills live as flat sibling directories under `skills/`. Add `--global` for a user-level install. On Windows PowerShell, use `npx.cmd` if execution policy blocks `npx.ps1`.
+This guides the agent. Git can still show or stage untracked files with `git add -A`.
 
-List available skills without installing:
+## Upgrade from the registry version
 
-```sh
-npx --yes skills add shendulcf/agent-scratch --list
-```
-
-## Manual install for Codex on Windows PowerShell
-
-```powershell
-$skills = Join-Path $HOME '.codex/skills'
-$repo = Join-Path $HOME '.local/share/agent-scratch-repo'
-git clone https://github.com/shendulcf/agent-scratch.git $repo
-if ($LASTEXITCODE -ne 0) { throw 'Clone failed. Check repository access and install path.' }
-foreach ($name in 'agent-scratch', 'scratch-scan', 'scratch-status', 'scratch-keep', 'scratch-clean') {
-	New-Item -ItemType Junction -Path (Join-Path $skills $name) -Target (Join-Path $repo "skills/$name")
-}
-```
-
-Update a manual clone with `git pull --ff-only`.
-
-## CLI usage
-
-Run from the workspace root. Use `python3` on Linux and macOS, or `python` on Windows. Every subcommand accepts `--json`.
-
-```sh
-# For project installs, $TOOL is ./.agents/skills/agent-scratch/scripts/artifacts.py
-python3 "$TOOL" scan --summary --untracked-only
-python3 "$TOOL" register --task checkout-mobile -- .scratch/checkout-mobile/preview.html
-python3 "$TOOL" status --task checkout-mobile --json
-python3 "$TOOL" unregister -- .scratch/checkout-mobile/preview.html
-python3 "$TOOL" unregister --missing
-python3 "$TOOL" clean --dry-run --prune-empty-dirs
-python3 "$TOOL" clean --task checkout-mobile --older-than 7d --prune-empty-dirs
-```
-
-Pass `--workspace <path>` before the subcommand to target another directory. Registrations are stored per workspace path in `agent-scratch/registry.sqlite3` (`%LOCALAPPDATA%\agent-scratch\` on Windows, `~/.local/state/agent-scratch/` on Linux and macOS).
-
-## Project scan config (`.agent-scratch.json`)
-
-Add an optional `.agent-scratch.json` in the workspace root to skip large directories or add custom scan patterns. This file affects `scan` only and never widens what `clean` can delete.
-
-```json
-{
-	"skip_dirs": ["datasets", "checkpoints", "runs"],
-	"scratch_dirs": [".scratch", "tmp_exp"],
-	"extra_patterns": ["*.bak", "tmp_*.py"]
-}
-```
-
-## Tests
-
-Run the standard library `unittest` suite:
-
-```sh
-python3 -m unittest discover -s tests -v
-```
+Replace the installed skill folder and uninstall the old sibling skills `scratch-scan`, `scratch-status`, `scratch-keep` and `scratch-clean` from the same installation scope. Existing files and registries can stay in place. The new skill never reads the registry or runs cleanup.
